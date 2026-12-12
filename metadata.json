@@ -1,0 +1,6 @@
+{
+  "name": "Karto Studio",
+  "description": "Minimalist modern commerce storefront & product studio wired to Spring Clean Architecture Cart & Auth endpoints.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
