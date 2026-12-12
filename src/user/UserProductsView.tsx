@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Plus, Search } from 'lucide-react';
+import { ProductVisual } from '../components/ProductVisual';
 import type { GetAllProductsResponseDTO, ProductSummaryDTO } from '../types/api';
 import { formatMoney } from '../utils/format';
-import { ProductVisual } from './ProductVisual';
 
-interface ProductsViewProps {
+interface UserProductsViewProps {
   pageData: GetAllProductsResponseDTO | null;
   loading: boolean;
   error: string | null;
@@ -15,11 +15,9 @@ interface ProductsViewProps {
   onInspectProduct: (productId: string) => void;
   onPurchaseProduct: (product: ProductSummaryDTO) => void;
   addingProductId: string | null;
-  isAdmin?: boolean;
-  onOpenAdmin?: () => void;
 }
 
-export function ProductsView({
+export function UserProductsView({
   pageData,
   loading,
   error,
@@ -29,9 +27,7 @@ export function ProductsView({
   onInspectProduct,
   onPurchaseProduct,
   addingProductId,
-  isAdmin = false,
-  onOpenAdmin,
-}: ProductsViewProps) {
+}: UserProductsViewProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [stockFilter, setStockFilter] = useState<'all' | 'available'>('all');
 
@@ -50,14 +46,13 @@ export function ProductsView({
   const handleLookupSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = searchQuery.trim();
-    // If looks like a UUID, inspect directly via GET /api/v1/products/{productId}
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)) {
       onInspectProduct(trimmed);
     }
   };
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+    <section className="px-4 py-8 sm:px-6 sm:py-10">
       {/* Compact Header & Controls */}
       <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -108,17 +103,6 @@ export function ProductsView({
               In Stock
             </button>
           </div>
-
-          {isAdmin && onOpenAdmin && (
-            <button
-              type="button"
-              onClick={onOpenAdmin}
-              className="inline-flex h-10 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-[7px] bg-[#141416] px-4 text-xs font-medium text-white shadow-[0_4px_12px_-2px_rgba(20,20,22,0.3)] transition-all hover:bg-[#27272B]"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Add Product</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -138,7 +122,7 @@ export function ProductsView({
 
       {/* Loading Skeleton */}
       {loading && !pageData && (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {Array.from({ length: 6 }).map((_, idx) => (
             <div
               key={idx}
@@ -184,7 +168,7 @@ export function ProductsView({
 
       {/* 3-Column Product Grid */}
       {filtered.length > 0 && (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {filtered.map((product, index) => {
             const isAdding = addingProductId === product.productId;
             return (

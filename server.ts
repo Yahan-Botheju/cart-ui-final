@@ -707,19 +707,27 @@ async function startServer() {
     });
   });
 
-  app.get('/api/v1/carts/:cartId', authenticateJwt, (req, res) => {
+  app.get('/api/v1/carts/:cartId', authenticateJwt, (req: AuthenticatedRequest, res) => {
     const cart = carts.get(String(req.params.cartId));
     if (!cart) {
       res.status(404).json({ status: 404, error: 'Not Found', message: 'Cart not found' });
       return;
     }
+    if (cart.ownerId !== req.authUser!.userId) {
+      res.status(403).json({ status: 403, error: 'Forbidden', message: 'You do not own this cart' });
+      return;
+    }
     res.status(200).json(buildCartSnapshot(cart));
   });
 
-  app.post('/api/v1/carts/:cartId/items', authenticateJwt, (req, res) => {
+  app.post('/api/v1/carts/:cartId/items', authenticateJwt, (req: AuthenticatedRequest, res) => {
     const cart = carts.get(String(req.params.cartId));
     if (!cart) {
       res.status(404).json({ status: 404, error: 'Not Found', message: 'Cart not found' });
+      return;
+    }
+    if (cart.ownerId !== req.authUser!.userId) {
+      res.status(403).json({ status: 403, error: 'Forbidden', message: 'You do not own this cart' });
       return;
     }
     const { productId, quantity } = req.body ?? {};
@@ -760,10 +768,14 @@ async function startServer() {
     });
   });
 
-  app.patch('/api/v1/carts/:cartId/items/:productId', authenticateJwt, (req, res) => {
+  app.patch('/api/v1/carts/:cartId/items/:productId', authenticateJwt, (req: AuthenticatedRequest, res) => {
     const cart = carts.get(String(req.params.cartId));
     if (!cart) {
       res.status(404).json({ status: 404, error: 'Not Found', message: 'Cart not found' });
+      return;
+    }
+    if (cart.ownerId !== req.authUser!.userId) {
+      res.status(403).json({ status: 403, error: 'Forbidden', message: 'You do not own this cart' });
       return;
     }
     const productId = String(req.params.productId);
@@ -796,10 +808,14 @@ async function startServer() {
     });
   });
 
-  app.delete('/api/v1/carts/:cartId/items/:productId', authenticateJwt, (req, res) => {
+  app.delete('/api/v1/carts/:cartId/items/:productId', authenticateJwt, (req: AuthenticatedRequest, res) => {
     const cart = carts.get(String(req.params.cartId));
     if (!cart) {
       res.status(404).json({ status: 404, error: 'Not Found', message: 'Cart not found' });
+      return;
+    }
+    if (cart.ownerId !== req.authUser!.userId) {
+      res.status(403).json({ status: 403, error: 'Forbidden', message: 'You do not own this cart' });
       return;
     }
     const productId = String(req.params.productId);
@@ -814,10 +830,14 @@ async function startServer() {
     });
   });
 
-  app.delete('/api/v1/carts/:cartId/items', authenticateJwt, (req, res) => {
+  app.delete('/api/v1/carts/:cartId/items', authenticateJwt, (req: AuthenticatedRequest, res) => {
     const cart = carts.get(String(req.params.cartId));
     if (!cart) {
       res.status(404).json({ status: 404, error: 'Not Found', message: 'Cart not found' });
+      return;
+    }
+    if (cart.ownerId !== req.authUser!.userId) {
+      res.status(403).json({ status: 403, error: 'Forbidden', message: 'You do not own this cart' });
       return;
     }
     cart.items = [];

@@ -9,11 +9,11 @@ import {
   ShoppingBag,
   Trash2,
 } from 'lucide-react';
+import { ProductVisual } from '../components/ProductVisual';
 import type { CurrentUserResponse, GetCartResponseDTO } from '../types/api';
 import { formatMoney, shortId } from '../utils/format';
-import { ProductVisual } from './ProductVisual';
 
-interface CartViewProps {
+interface UserCartViewProps {
   user: CurrentUserResponse | null;
   cart: GetCartResponseDTO | null;
   loading: boolean;
@@ -29,7 +29,7 @@ interface CartViewProps {
 
 const CURRENCIES = ['USD', 'EUR', 'GBP', 'LKR'];
 
-export function CartView({
+export function UserCartView({
   user,
   cart,
   loading,
@@ -41,7 +41,7 @@ export function CartView({
   onRemoveItem,
   onClearCart,
   onBrowseProducts,
-}: CartViewProps) {
+}: UserCartViewProps) {
   const [newCurrency, setNewCurrency] = useState('USD');
   const [lookupCartId, setLookupCartId] = useState('');
   const [busyProductId, setBusyProductId] = useState<string | null>(null);
@@ -154,8 +154,7 @@ export function CartView({
   };
 
   return (
-    <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
-      {/* Header + Cart Session Bar */}
+    <section className="px-4 py-8 sm:px-6 sm:py-10">
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight text-[#141416] sm:text-3xl">
@@ -175,7 +174,6 @@ export function CartView({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Load Cart by ID */}
           <form onSubmit={handleLoadById} className="relative flex items-center gap-2">
             <div className="relative">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6E6E73]" />
@@ -196,7 +194,6 @@ export function CartView({
             </button>
           </form>
 
-          {/* Create Cart with Currency */}
           <div className="flex items-center gap-1 rounded-[7px] bg-white p-1 shadow-[0_2px_8px_-2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.05]">
             <select
               value={newCurrency}
@@ -259,7 +256,6 @@ export function CartView({
         </motion.div>
       )}
 
-      {/* No cart created yet or Empty cart */}
       {!loading && (!cart || isCartEmpty) && !orderReceipt && (
         <div className="rounded-[7px] bg-white px-6 py-16 text-center shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)]">
           <p className="font-display text-base font-semibold text-[#141416]">
@@ -280,7 +276,6 @@ export function CartView({
         </div>
       )}
 
-      {/* Cart Items + Summary */}
       {cart && !isCartEmpty && (
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="space-y-4 lg:col-span-2">
@@ -322,7 +317,6 @@ export function CartView({
                     </div>
 
                     <div className="flex items-center justify-between gap-4 border-t border-black/[0.05] pt-3 sm:border-t-0 sm:pt-0">
-                      {/* Quantity Stepper */}
                       <div className="flex items-center gap-1 rounded-[7px] bg-[#F4F4F1] p-1">
                         <button
                           type="button"
@@ -379,7 +373,6 @@ export function CartView({
             </div>
           </div>
 
-          {/* Summary Panel */}
           <div className="lg:col-span-1">
             <div className="sticky top-24 rounded-[7px] bg-white p-6 shadow-[0_8px_30px_-6px_rgba(0,0,0,0.08)]">
               <h2 className="font-display text-base font-semibold text-[#141416]">

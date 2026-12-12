@@ -224,6 +224,14 @@ function requireAuthUser(token: string | null): LocalUser {
   return user;
 }
 
+function requireAdminUser(token: string | null): LocalUser {
+  const user = requireAuthUser(token);
+  if (user.role !== 'ADMIN') {
+    throw new LocalStoreError(403, 'Admin access is required');
+  }
+  return user;
+}
+
 export const localStore = {
   register(body: RegisterUserRequestDTO): RegisterUserResponseDTO {
     const email = body.email.trim().toLowerCase();
@@ -234,11 +242,12 @@ export const localStore = {
     if (users.some((u) => u.email.toLowerCase() === email)) {
       throw new LocalStoreError(409, 'An account with this email already exists.');
     }
+    const hasAdmin = users.some((u) => u.role === 'ADMIN');
     const created: LocalUser = {
       userId: generateId(),
       email,
       password: body.password,
-      role: 'ADMIN',
+      role: hasAdmin ? 'USER' : 'ADMIN',
       active: true,
     };
     users.push(created);
@@ -299,7 +308,7 @@ export const localStore = {
   },
 
   createProduct(token: string | null, body: CreateProductRequestDTO): ProductSummaryDTO {
-    requireAuthUser(token);
+    requireAdminUser(token);
     const products = readProducts();
     const created: ProductSummaryDTO = {
       productId: generateId(),
@@ -321,7 +330,7 @@ export const localStore = {
     productId: string,
     body: UpdateProductRequestDTO
   ): ProductSummaryDTO {
-    requireAuthUser(token);
+    requireAdminUser(token);
     const products = readProducts();
     const idx = products.findIndex((p) => p.productId === productId);
     if (idx === -1) {
@@ -346,7 +355,7 @@ export const localStore = {
     productId: string,
     body: ChangeProductStatusRequestDTO
   ): ProductSummaryDTO {
-    requireAuthUser(token);
+    requireAdminUser(token);
     const products = readProducts();
     const idx = products.findIndex((p) => p.productId === productId);
     if (idx === -1) {

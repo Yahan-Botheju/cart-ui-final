@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, X } from 'lucide-react';
+import { AdminCreateProductView } from './admin/AdminCreateProductView';
+import { AdminDashboard } from './admin/AdminDashboard';
+import { AdminLayout } from './admin/AdminLayout';
+import { AdminProductsView } from './admin/AdminProductsView';
 import {
   api,
   ApiError,
@@ -11,12 +15,16 @@ import {
   setStoredCartId,
 } from './api/client';
 import { AccountModal } from './components/AccountModal';
-import { AdminView } from './components/AdminView';
 import { AuthModal } from './components/AuthModal';
-import { CartView } from './components/CartView';
-import { Navbar, type NavTab } from './components/Navbar';
+import { LoginView } from './components/LoginView';
 import { ProductDetailModal } from './components/ProductDetailModal';
-import { ProductsView } from './components/ProductsView';
+import {
+  getEffectiveRole,
+  isAdminRoute,
+  isUserProtectedRoute,
+  resolveAuthorizedRoute,
+  useAppRouter,
+} from './routing/router';
 import type {
   CreateProductRequestDTO,
   CurrentUserResponse,
@@ -25,6 +33,10 @@ import type {
   ProductSummaryDTO,
   UpdateProductRequestDTO,
 } from './types/api';
+import { UserCartView } from './user/UserCartView';
+import { UserDashboard } from './user/UserDashboard';
+import { UserLayout } from './user/UserLayout';
+import { UserProductsView } from './user/UserProductsView';
 
 interface PendingPurchase {
   product: ProductSummaryDTO;
@@ -32,7 +44,7 @@ interface PendingPurchase {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState<NavTab>('products');
+  const { route, navigate } = useAppRouter();
 
   // Products state
   const [currentPage, setCurrentPage] = useState(0);
@@ -44,9 +56,11 @@ export default function App() {
 
   // Auth state
   const [user, setUser] = useState<CurrentUserResponse | null>(null);
+  const [sessionReady, setSessionReady] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [authContextMessage, setAuthContextMessage] = useState<string | null>(null);
+  const [loginMessage, setLoginMessage] = useState<string | null>(null);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
 
   // Cart state
@@ -57,7 +71,7 @@ export default function App() {
   // Deferred purchase when unauthenticated user clicks Purchase / Add to Cart
   const [pendingPurchase, setPendingPurchase] = useState<PendingPurchase | null>(null);
 
-  // Subtle floating toast notification
+  // Floating toast notification
   const [toast, setToast] = useState<{ text: string; tone: 'neutral' | 'error' } | null>(null);
 
   const showToast = useCallback((text: string, tone: 'neutral' | 'error' = 'neutral') => {
@@ -92,7 +106,7 @@ export default function App() {
       const data = await api.getCart(storedCartId);
       setCart(data);
     } catch (err: unknown) {
-      if (err instanceof ApiError && err.status === 404) {
+      if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
         setStoredCartId(null);
         setCart(null);
       } else {
@@ -111,7 +125,7 @@ export default function App() {
     }
     try {
       const current = await api.getCurrentUser();
-      const resolvedRole = resolveUserRole(current, getStoredAccessToken());
+      const resolvedRole = resolveUserRole(current, getStoredAccessToken()) ?? 'USER';
       const resolvedUser: CurrentUserResponse = {
         ...current,
         role: resolvedRole,
@@ -130,12 +144,35 @@ export default function App() {
   }, [currentPage, loadProducts]);
 
   useEffect(() => {
-    hydrateSession().then((resolved) => {
-      if (resolved) {
-        loadActiveCart();
-      }
-    });
+    let active = true;
+    hydrateSession()
+      .then((resolved) => {
+        if (!active) return;
+        if (resolved && getEffectiveRole(resolved) === 'USER') {
+          loadActiveCart();
+        }
+      })
+      .finally(() => {
+        if (active) setSessionReady(true);
+      });
+    return () => {
+      active = false;
+    };
   }, [hydrateSession, loadActiveCart]);
+
+  // Strict Role-Based URL Route Guard
+  useEffect(() => {
+    if (!sessionReady) return;
+    const resolution = resolveAuthorizedRoute(route, user, sessionReady);
+    if (resolution.route !== route) {
+      if (resolution.route === 'login' && resolution.deniedMessage) {
+        setLoginMessage(resolution.deniedMessage);
+      } else if (resolution.deniedMessage) {
+        showToast(resolution.deniedMessage, 'error');
+      }
+      navigate(resolution.route, true);
+    }
+  }, [route, user, sessionReady, navigate, showToast]);
 
   const executeAddToCart = useCallback(
     async (product: ProductSummaryDTO, quantity: number) => {
@@ -178,13 +215,30 @@ export default function App() {
 
   const handleAuthSuccess = async () => {
     const resolved = await hydrateSession();
+    setLoginMessage(null);
+
+    if (!resolved) return;
+
+    const role = getEffectiveRole(resolved);
+    if (role === 'ADMIN') {
+      setPendingPurchase(null);
+      setCart(null);
+      showToast(`Signed in as ${resolved.email} (Admin)`);
+      navigate('admin-dashboard', true);
+      return;
+    }
+
     await loadActiveCart();
-    if (resolved && pendingPurchase) {
+    if (pendingPurchase) {
       const queued = pendingPurchase;
       setPendingPurchase(null);
+      navigate('products', true);
       await executeAddToCart(queued.product, queued.quantity);
-    } else if (resolved) {
+    } else {
       showToast(`Signed in as ${resolved.email}`);
+      if (route === 'login' || isAdminRoute(route)) {
+        navigate('user-dashboard', true);
+      }
     }
   };
 
@@ -194,6 +248,8 @@ export default function App() {
     setUser(null);
     setCart(null);
     setPendingPurchase(null);
+    setLoginMessage(null);
+    navigate('products', true);
     showToast('Signed out');
   };
 
@@ -287,13 +343,107 @@ export default function App() {
   const inspectedInitial =
     pageData?.products.find((p) => p.productId === inspectedProductId) ?? null;
 
-  return (
-    <div className="flex min-h-screen flex-col bg-[#F7F7F5] text-[#141416]">
-      <Navbar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        cartCount={cartItemCount}
+  const effectiveRole = getEffectiveRole(user);
+
+  const renderWorkspace = () => {
+    if (!sessionReady && (isAdminRoute(route) || isUserProtectedRoute(route))) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-[#F7F7F5] text-sm text-[#6E6E73]">
+          Verifying access...
+        </div>
+      );
+    }
+
+    if (route === 'login') {
+      return (
+        <LoginView
+          contextMessage={loginMessage}
+          onSuccess={handleAuthSuccess}
+          onNavigate={(next) => {
+            setLoginMessage(null);
+            navigate(next);
+          }}
+          onApiBaseChanged={() => {
+            setCurrentPage(0);
+            loadProducts(0);
+          }}
+        />
+      );
+    }
+
+    // Strict Admin Shell (ADMIN role only)
+    if (effectiveRole === 'ADMIN' && user && isAdminRoute(route)) {
+      return (
+        <AdminLayout
+          currentRoute={route}
+          onNavigate={(next) => navigate(next)}
+          user={user}
+          onOpenAccount={() => setAccountModalOpen(true)}
+          onSignOut={handleSignOut}
+        >
+          <AnimatePresence mode="wait">
+            {route === 'admin-dashboard' && (
+              <motion.div
+                key="admin-dashboard"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <AdminDashboard
+                  pageData={pageData}
+                  onNavigate={(next) => navigate(next)}
+                  onToggleStatus={handleToggleProductStatus}
+                />
+              </motion.div>
+            )}
+
+            {route === 'admin-products' && (
+              <motion.div
+                key="admin-products"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <AdminProductsView
+                  pageData={pageData}
+                  currentPage={currentPage}
+                  onPageChange={setCurrentPage}
+                  onNavigate={(next) => navigate(next)}
+                  onUpdateProduct={handleUpdateProduct}
+                  onToggleStatus={handleToggleProductStatus}
+                />
+              </motion.div>
+            )}
+
+            {route === 'admin-create' && (
+              <motion.div
+                key="admin-create"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <AdminCreateProductView
+                  onNavigate={(next) => navigate(next)}
+                  onCreateProduct={handleCreateProduct}
+                />
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </AdminLayout>
+      );
+    }
+
+    // Separate User Storefront & Customer Workspace Shell
+    return (
+      <UserLayout
+        currentRoute={route}
+        onNavigate={(next) => navigate(next)}
         user={user}
+        cart={cart}
+        cartCount={cartItemCount}
         onOpenAuth={() => {
           setPendingPurchase(null);
           setAuthInitialMode('login');
@@ -301,43 +451,35 @@ export default function App() {
           setAuthModalOpen(true);
         }}
         onOpenAccount={() => setAccountModalOpen(true)}
-      />
-
-      <main className="flex-1">
+      >
         <AnimatePresence mode="wait">
-          {activeTab === 'products' && (
+          {route === 'user-dashboard' && user && (
             <motion.div
-              key="tab-products"
+              key="user-dashboard"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
-              <ProductsView
+              <UserDashboard
+                user={user}
+                cart={cart}
                 pageData={pageData}
-                loading={productsLoading}
-                error={productsError}
-                currentPage={currentPage}
-                onPageChange={setCurrentPage}
-                onRetry={() => loadProducts(currentPage)}
-                onInspectProduct={setInspectedProductId}
-                onPurchaseProduct={(product) => handlePurchaseAttempt(product, 1)}
-                addingProductId={addingProductId}
-                isAdmin={user?.role === 'ADMIN'}
-                onOpenAdmin={() => setActiveTab('admin')}
+                onNavigate={(next) => navigate(next)}
+                onOpenAccount={() => setAccountModalOpen(true)}
               />
             </motion.div>
           )}
 
-          {activeTab === 'cart' && (
+          {route === 'user-cart' && (
             <motion.div
-              key="tab-cart"
+              key="user-cart"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
-              <CartView
+              <UserCartView
                 user={user}
                 cart={cart}
                 loading={cartLoading}
@@ -353,45 +495,40 @@ export default function App() {
                 onUpdateQuantity={handleUpdateQuantity}
                 onRemoveItem={handleRemoveItem}
                 onClearCart={handleClearCart}
-                onBrowseProducts={() => setActiveTab('products')}
+                onBrowseProducts={() => navigate('products')}
               />
             </motion.div>
           )}
 
-          {activeTab === 'admin' && (
+          {(route === 'products' || (!isAdminRoute(route) && route !== 'user-dashboard' && route !== 'user-cart')) && (
             <motion.div
-              key="tab-admin"
+              key="user-products"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             >
-              <AdminView
-                user={user}
+              <UserProductsView
                 pageData={pageData}
+                loading={productsLoading}
+                error={productsError}
                 currentPage={currentPage}
                 onPageChange={setCurrentPage}
-                onOpenAuth={() => {
-                  setPendingPurchase(null);
-                  setAuthInitialMode('login');
-                  setAuthContextMessage('Sign in with an Admin account to manage products.');
-                  setAuthModalOpen(true);
-                }}
-                onCreateProduct={handleCreateProduct}
-                onUpdateProduct={handleUpdateProduct}
-                onToggleStatus={handleToggleProductStatus}
+                onRetry={() => loadProducts(currentPage)}
+                onInspectProduct={setInspectedProductId}
+                onPurchaseProduct={(product) => handlePurchaseAttempt(product, 1)}
+                addingProductId={addingProductId}
               />
             </motion.div>
           )}
         </AnimatePresence>
-      </main>
+      </UserLayout>
+    );
+  };
 
-      <footer className="border-t border-black/[0.06] py-6">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 text-xs text-[#6E6E73] sm:px-6">
-          <span>Karto Studio</span>
-          <span>Spring Clean Architecture Storefront</span>
-        </div>
-      </footer>
+  return (
+    <>
+      {renderWorkspace()}
 
       <ProductDetailModal
         productId={inspectedProductId}
@@ -421,9 +558,11 @@ export default function App() {
         onClose={() => setAccountModalOpen(false)}
         onSignOut={handleSignOut}
         onSessionRefreshed={async () => {
-          await hydrateSession();
+          const refreshed = await hydrateSession();
           await loadProducts(currentPage);
-          await loadActiveCart();
+          if (refreshed && getEffectiveRole(refreshed) === 'USER') {
+            await loadActiveCart();
+          }
         }}
       />
 
@@ -450,6 +589,6 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </>
   );
 }
