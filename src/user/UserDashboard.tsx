@@ -1,4 +1,4 @@
-import { ArrowRight, Settings, ShoppingBag, Store } from 'lucide-react';
+import { ArrowRight, Settings, ShoppingCart, Store } from 'lucide-react';
 import type { AppRoute } from '../routing/router';
 import type {
   CurrentUserResponse,
@@ -98,7 +98,7 @@ export function UserDashboard({
       <div className="mt-8 rounded-[7px] bg-white p-6 shadow-[0_4px_20px_-4px_rgba(0,0,0,0.06)]">
         <div className="flex items-center justify-between border-b border-black/[0.06] pb-4">
           <div className="flex items-center gap-2">
-            <ShoppingBag className="h-4 w-4 text-[#141416]" />
+            <ShoppingCart className="h-4 w-4 text-[#141416]" />
             <h2 className="font-display text-base font-semibold text-[#141416]">
               Current Bag Preview
             </h2>

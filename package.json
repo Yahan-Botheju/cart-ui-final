@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
+    "dev:spring": "vite --port 3000",
     "start": "node server.ts",
     "build": "vite build",
     "preview": "vite preview",

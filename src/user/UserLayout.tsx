@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import {
   LayoutDashboard,
   Menu,
-  ShoppingBag,
+  ShoppingCart,
   Store,
   User,
   X,
@@ -45,8 +45,8 @@ export function UserLayout({
     { route: 'user-dashboard', label: 'Dashboard', icon: LayoutDashboard, requiresAuth: true },
     {
       route: 'user-cart',
-      label: cartCount > 0 ? `Cart (${cartCount})` : 'Cart',
-      icon: ShoppingBag,
+      label: 'Cart',
+      icon: ShoppingCart,
     },
   ];
 
@@ -74,13 +74,33 @@ export function UserLayout({
                 key={item.route}
                 type="button"
                 onClick={() => handleNavClick(item.route)}
-                className={`flex w-full cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-[7px] px-3 py-2.5 text-sm font-medium transition-all ${
+                className={`group flex w-full cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-[7px] px-2.5 py-2 text-sm font-medium transition-all ${
                   isActive
                     ? 'bg-[#141416] text-white shadow-[0_4px_12px_-2px_rgba(20,20,22,0.22)]'
                     : 'text-[#6E6E73] hover:bg-[#ECECE8] hover:text-[#141416]'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0 stroke-[1.75]" />
+                <span
+                  className={`relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] transition-colors ${
+                    isActive
+                      ? 'bg-white/15 text-white'
+                      : 'bg-[#ECECE8] text-[#141416] group-hover:bg-white group-hover:shadow-sm'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0 stroke-[2]" />
+                  {item.route === 'user-cart' && cartCount > 0 && (
+                    <span
+                      aria-label={`${cartCount} items in cart`}
+                      className={`absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px] leading-none font-semibold tabular-nums ring-2 ${
+                        isActive
+                          ? 'bg-white text-[#141416] ring-[#141416]'
+                          : 'bg-[#141416] text-white ring-[#F7F7F5]'
+                      }`}
+                    >
+                      {cartCount > 99 ? '99+' : cartCount}
+                    </span>
+                  )}
+                </span>
                 <span>{item.label}</span>
               </button>
             );
@@ -167,22 +187,47 @@ export function UserLayout({
 
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-6 md:flex"
+            className="hidden items-center gap-7 md:flex"
           >
             {navItems.map((item) => {
+              const Icon = item.icon;
               const isActive = currentRoute === item.route;
               return (
                 <button
                   key={item.route}
                   type="button"
                   onClick={() => handleNavClick(item.route)}
-                  className={`cursor-pointer whitespace-nowrap shrink-0 text-sm font-medium transition-colors ${
+                  className={`group relative inline-flex h-16 cursor-pointer items-center gap-2.5 whitespace-nowrap shrink-0 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#141416] ${
                     isActive
-                      ? 'text-[#141416] underline decoration-[#141416] decoration-2 underline-offset-8'
+                      ? 'text-[#141416]'
                       : 'text-[#6E6E73] hover:text-[#141416]'
                   }`}
                 >
-                  {item.label}
+                  <span
+                    className={`relative inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] transition-all duration-150 ${
+                      isActive
+                        ? 'bg-[#141416] text-white shadow-[0_2px_8px_-2px_rgba(20,20,22,0.32)]'
+                        : 'bg-[#ECECE8] text-[#141416] group-hover:bg-white group-hover:shadow-[0_2px_8px_-2px_rgba(0,0,0,0.12)]'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0 stroke-[2]" />
+                    {item.route === 'user-cart' && cartCount > 0 && (
+                      <span
+                        aria-label={`${cartCount} items in cart`}
+                        className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#141416] px-1 font-mono text-[10px] leading-none font-semibold text-white tabular-nums ring-2 ring-[#F7F7F5]"
+                      >
+                        {cartCount > 99 ? '99+' : cartCount}
+                      </span>
+                    )}
+                  </span>
+                  <span>{item.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="userTopNavIndicator"
+                      transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                      className="absolute inset-x-0 bottom-0 h-[2px] bg-[#141416]"
+                    />
+                  )}
                 </button>
               );
             })}

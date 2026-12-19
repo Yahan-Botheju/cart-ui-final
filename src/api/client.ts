@@ -114,8 +114,9 @@ export function decodeRoleFromToken(token: string | null): UserRole | null {
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return null;
-    const base64 = parts[1].replaceAll('-', '+').replaceAll('_', '/');
-    const json = JSON.parse(atob(base64)) as Record<string, unknown>;
+    const raw = parts[1].replaceAll('-', '+').replaceAll('_', '/');
+    const padded = raw + '='.repeat((4 - (raw.length % 4)) % 4);
+    const json = JSON.parse(atob(padded)) as Record<string, unknown>;
     const roles = extractRoleStrings(json).map((r) => r.toUpperCase());
     if (roles.some((r) => r.includes('ADMIN'))) return 'ADMIN';
     if (roles.some((r) => r.includes('USER'))) return 'USER';
@@ -247,6 +248,9 @@ function executeLocalRequest<T>(
   }
 }
 
+const ALLOW_LOCAL_FALLBACK =
+  (import.meta.env.VITE_DISABLE_LOCAL_FALLBACK as string | undefined) !== 'true';
+
 async function request<T>(
   path: string,
   options: RequestInit & { auth?: boolean; retryOn401?: boolean } = {}
@@ -256,7 +260,7 @@ async function request<T>(
   const baseUrl = getApiBaseUrl();
   const method = (fetchOptions.method || 'GET').toUpperCase();
 
-  if (staticFallbackActive && baseUrl === '/api/v1') {
+  if (ALLOW_LOCAL_FALLBACK && staticFallbackActive && baseUrl === '/api/v1') {
     return executeLocalRequest<T>(path, method, fetchOptions.body, token);
   }
 
@@ -277,7 +281,7 @@ async function request<T>(
       credentials: 'include',
     });
   } catch (err: unknown) {
-    if (baseUrl === '/api/v1') {
+    if (ALLOW_LOCAL_FALLBACK && baseUrl === '/api/v1') {
       staticFallbackActive = true;
       return executeLocalRequest<T>(path, method, fetchOptions.body, token);
     }
@@ -295,6 +299,7 @@ async function request<T>(
   const text = await res.text();
 
   const isStaticHostFallback =
+    ALLOW_LOCAL_FALLBACK &&
     baseUrl === '/api/v1' &&
     (contentType.includes('text/html') ||
       text.trimStart().startsWith('<!') ||

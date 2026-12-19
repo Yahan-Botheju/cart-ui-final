@@ -5,6 +5,14 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# To proxy /api/v1/* from Netlify directly to your hosted Spring Boot backend
+# (avoids CORS and cross-origin refresh cookie issues), uncomment below and set your backend URL:
+# [[redirects]]
+#   from = "/api/v1/*"
+#   to = "https://your-spring-backend.example.com/api/v1/:splat"
+#   status = 200
+#   force = true
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

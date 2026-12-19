@@ -6,7 +6,7 @@ import {
   Minus,
   Plus,
   Search,
-  ShoppingBag,
+  ShoppingCart,
   Trash2,
 } from 'lucide-react';
 import { ProductVisual } from '../components/ProductVisual';
@@ -58,7 +58,7 @@ export function UserCartView({
       <section className="mx-auto max-w-2xl px-4 py-16 sm:px-6">
         <div className="rounded-[7px] bg-white p-10 text-center shadow-[0_8px_30px_-6px_rgba(0,0,0,0.08)]">
           <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-[7px] bg-[#F4F4F1] text-[#141416]">
-            <ShoppingBag className="h-5 w-5" />
+            <ShoppingCart className="h-5 w-5" />
           </div>
           <h1 className="font-display text-xl font-bold tracking-tight text-[#141416]">
             Sign in to access your cart

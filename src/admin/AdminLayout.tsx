@@ -74,13 +74,21 @@ export function AdminLayout({
                 key={item.route}
                 type="button"
                 onClick={() => handleNavClick(item.route)}
-                className={`flex w-full cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-[7px] px-3 py-2.5 text-sm font-medium transition-all ${
+                className={`group flex w-full cursor-pointer items-center gap-2.5 whitespace-nowrap rounded-[7px] px-2.5 py-2 text-sm font-medium transition-all ${
                   isActive
                     ? 'bg-[#141416] text-white shadow-[0_4px_12px_-2px_rgba(20,20,22,0.22)]'
                     : 'text-[#6E6E73] hover:bg-[#ECECE8] hover:text-[#141416]'
                 }`}
               >
-                <Icon className="h-4 w-4 shrink-0 stroke-[1.75]" />
+                <span
+                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] transition-colors ${
+                    isActive
+                      ? 'bg-white/15 text-white'
+                      : 'bg-[#ECECE8] text-[#141416] group-hover:bg-white group-hover:shadow-sm'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 shrink-0 stroke-[2]" />
+                </span>
                 <span>{item.label}</span>
               </button>
             );

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { Minus, Plus, ShoppingCart, X } from 'lucide-react';
 import { api } from '../api/client';
 import type { ProductSummaryDTO } from '../types/api';
 import { formatMoney, shortId } from '../utils/format';
@@ -173,7 +173,7 @@ export function ProductDetailModal({
                       onClick={handleConfirm}
                       className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-[7px] bg-[#141416] px-5 py-3 text-sm font-medium text-white shadow-[0_4px_14px_-2px_rgba(20,20,22,0.32)] transition-all duration-150 hover:bg-[#27272B] disabled:cursor-not-allowed disabled:bg-[#E5E5E0] disabled:text-[#9A9AA0] disabled:shadow-none"
                     >
-                      <ShoppingBag className="h-4 w-4" />
+                      <ShoppingCart className="h-4 w-4" />
                       <span>
                         {submitting
                           ? 'Processing...'
