@@ -127,22 +127,36 @@ export function UserCartView({
 
   return (
     <section className="px-4 py-8 sm:px-6 sm:py-10">
-      <div className="mb-8">
-        <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#141416] sm:text-3xl">
-            Cart
-          </h1>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#6E6E73]">
-            <span>{cart ? `ID ${shortId(cart.cartId)}` : 'No active cart'}</span>
-            {cart && (
-              <>
-                <span aria-hidden="true">·</span>
-                <span className="font-mono">{cart.currency}</span>
-                <span aria-hidden="true">·</span>
-                <span>{totalCount} items</span>
-              </>
-            )}
+      <div className="mb-8 grid grid-cols-1 gap-8 lg:grid-cols-3">
+        <div className="flex items-center justify-between gap-4 lg:col-span-2">
+          <div>
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[#141416] sm:text-3xl">
+              Cart
+            </h1>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-[#6E6E73]">
+              <span>{cart ? `ID ${shortId(cart.cartId)}` : 'No active cart'}</span>
+              {cart && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-mono">{cart.currency}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{totalCount} items</span>
+                </>
+              )}
+            </div>
           </div>
+
+          {cart && !isCartEmpty && (
+            <button
+              type="button"
+              disabled={clearing}
+              onClick={handleClear}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-[7px] bg-[#FFF1F2] px-3.5 py-2 text-xs font-semibold text-[#BE123C] ring-1 ring-[#BE123C]/15 transition-colors hover:bg-[#FFE4E6] hover:text-[#9F1239] hover:ring-[#BE123C]/30 disabled:opacity-50"
+            >
+              <ListX className="h-3.5 w-3.5 stroke-[2]" />
+              <span>{clearing ? 'Clearing...' : 'Clear Cart'}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -290,18 +304,6 @@ export function UserCartView({
                 );
               })}
             </AnimatePresence>
-
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                disabled={clearing}
-                onClick={handleClear}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-[7px] bg-[#FFF1F2] px-3.5 py-2 text-xs font-semibold text-[#BE123C] ring-1 ring-[#BE123C]/15 transition-colors hover:bg-[#FFE4E6] hover:text-[#9F1239] hover:ring-[#BE123C]/30 disabled:opacity-50"
-              >
-                <ListX className="h-3.5 w-3.5 stroke-[2]" />
-                <span>{clearing ? 'Clearing...' : 'Clear Cart'}</span>
-              </button>
-            </div>
           </div>
 
           <div className="lg:col-span-1">
