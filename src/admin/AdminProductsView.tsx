@@ -182,19 +182,23 @@ export function AdminProductsView({
                   key={product.productId}
                   className="flex flex-col gap-4 p-4 transition-colors hover:bg-[#FAFAF9] sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-4"
                 >
-                  <div className="flex min-w-0 items-center gap-4">
+                  <div className="flex min-w-0 flex-1 items-center gap-4">
                     <ProductVisual
                       name={product.productName}
                       imageUrl={product.imageUrl}
                       available={product.productAvailable}
+                      compact
                       className="h-14 w-16 shrink-0 rounded-[7px]"
                     />
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <h3 className="truncate font-display text-sm font-semibold text-[#141416] sm:text-base">
+                        <h3
+                          title={product.productName}
+                          className="truncate font-display text-sm font-semibold text-[#141416] sm:text-base"
+                        >
                           {product.productName}
                         </h3>
-                        <span className="font-mono text-[11px] text-[#9A9AA0] tabular-nums">
+                        <span className="shrink-0 font-mono text-[11px] text-[#9A9AA0] tabular-nums">
                           {shortId(product.productId)}
                         </span>
                       </div>
@@ -204,8 +208,8 @@ export function AdminProductsView({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-3 sm:justify-end">
-                    <span className="font-mono text-sm font-medium text-[#141416] tabular-nums">
+                  <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                    <span className="whitespace-nowrap font-mono text-sm font-medium text-[#141416] tabular-nums">
                       {formatMoney(product.productPrice)}
                     </span>
 

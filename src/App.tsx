@@ -253,33 +253,6 @@ export default function App() {
     showToast('Signed out');
   };
 
-  const handleCreateCart = async (currency: string) => {
-    setCartError(null);
-    try {
-      const created = await api.createCart(currency);
-      setStoredCartId(created.cartId);
-      await loadActiveCart();
-      showToast(`Created ${created.currency} cart`);
-    } catch (err: unknown) {
-      setCartError(err instanceof Error ? err.message : 'Could not create cart');
-    }
-  };
-
-  const handleLoadCartById = async (cartId: string) => {
-    setCartError(null);
-    setCartLoading(true);
-    try {
-      const loaded = await api.getCart(cartId);
-      setStoredCartId(loaded.cartId);
-      setCart(loaded);
-      showToast('Cart loaded');
-    } catch (err: unknown) {
-      setCartError(err instanceof Error ? err.message : 'Cart not found');
-    } finally {
-      setCartLoading(false);
-    }
-  };
-
   const handleUpdateQuantity = async (productId: string, quantity: number) => {
     if (!cart) return;
     try {
@@ -490,8 +463,6 @@ export default function App() {
                   setAuthContextMessage(null);
                   setAuthModalOpen(true);
                 }}
-                onCreateCart={handleCreateCart}
-                onLoadCartById={handleLoadCartById}
                 onUpdateQuantity={handleUpdateQuantity}
                 onRemoveItem={handleRemoveItem}
                 onClearCart={handleClearCart}

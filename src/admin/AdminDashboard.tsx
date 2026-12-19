@@ -130,15 +130,19 @@ export function AdminDashboard({
                   key={product.productId}
                   className="flex flex-col gap-3 px-6 py-3.5 transition-colors hover:bg-[#FAFAF9] sm:flex-row sm:items-center sm:justify-between"
                 >
-                  <div className="flex min-w-0 items-center gap-3.5">
+                  <div className="flex min-w-0 flex-1 items-center gap-3.5">
                     <ProductVisual
                       name={product.productName}
                       imageUrl={product.imageUrl}
                       available={product.productAvailable}
+                      compact
                       className="h-11 w-14 shrink-0 rounded-[5px]"
                     />
-                    <div className="min-w-0">
-                      <div className="truncate font-display text-sm font-semibold text-[#141416]">
+                    <div className="min-w-0 flex-1">
+                      <div
+                        title={product.productName}
+                        className="truncate font-display text-sm font-semibold text-[#141416]"
+                      >
                         {product.productName}
                       </div>
                       <div className="font-mono text-[11px] text-[#6E6E73] tabular-nums">
@@ -147,8 +151,8 @@ export function AdminDashboard({
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-4 sm:justify-end">
-                    <span className="font-mono text-sm font-medium text-[#141416] tabular-nums">
+                  <div className="flex shrink-0 items-center justify-between gap-4 sm:justify-end">
+                    <span className="whitespace-nowrap font-mono text-sm font-medium text-[#141416] tabular-nums">
                       {formatMoney(product.productPrice)}
                     </span>
 
